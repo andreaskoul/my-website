@@ -116,7 +116,7 @@ ol.tl .evs-wk span{color:var(--red)}
 </style>
 </head>
 <body>
-<div class="site"><span class="me">Andreas (Apollo) Koulopoulos</span><nav aria-label="Site"><a href="index.html">home</a><a href="cv.html">cv</a><a href="thesis.html">thesis</a><a href="narratives.html" aria-current="page">narrative landscape</a><a href="https://www.linkedin.com/in/andreas-koulopoulos/" target="_blank" rel="noopener">contact</a></nav></div>
+<div class="site"><span class="me">Andreas (Apollo) Koulopoulos</span><nav aria-label="Site"><a href="index.html">home</a><a href="cv.html">cv</a><a href="thesis.html">thesis</a><a href="narratives.html" aria-current="page">narrative landscape</a><a href="https://www.linkedin.com/in/andreas-koulopoulos/" target="_blank" rel="noopener" data-goatcounter-click="contact-header-narratives" data-goatcounter-title="Contact (header, narratives page)">contact</a></nav></div>
 <div class="wrap">
   <header>
     <h2>narrative landscape</h2>
@@ -208,6 +208,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const mon = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const lab = w => { const [y,m,d] = w.split("-"); return mon[+m-1] + " " + (+d); };
+const track = (path, title) => { try { window.goatcounter?.count?.({path, title, event: true}); } catch(e) {} };   // a GoatCounter event (skipped while its script is blocked or still loading)
 let D, M, sel, selEv = null, open = new Set(), evOpen = new Set(), mwk, mhi = null, mhe = null;
 
 async function load(tk){
@@ -242,7 +243,7 @@ function events(){
   }).join("") : `<p class="sub">No events found in this window.</p>`;
   document.querySelectorAll(".evrow").forEach(b => b.onclick = () => {
     const id = +b.dataset.id, e = D.events.find(e => e.id===id);
-    if (evOpen.has(id)){ evOpen.delete(id); selEv = null; } else { evOpen.add(id); selEv = id; sel = e.story; }   // the open event is red, here and on the map
+    if (evOpen.has(id)){ evOpen.delete(id); selEv = null; } else { evOpen.add(id); selEv = id; sel = e.story; track("narratives-event-" + D.ticker, `Narratives: opened an event (${D.ticker})`); }   // the open event is red, here and on the map
     render(); });
 }
 
@@ -269,8 +270,8 @@ function prepMap(){
   svg.onpointerleave = () => { $("mtip").hidden = true; M.near = null; if (mhi !== null || mhe !== null){ mhi = null; mhe = null; landscape(); } };
   svg.onclick = e => {
     const l = e.target.closest(".lbl"), v = e.target.closest(".evl");
-    if (v){ const ev = D.events.find(q => q.id === +v.dataset.e); evOpen.add(ev.id); selEv = ev.id; sel = ev.story; return render(); }
-    if (l){ sel = +l.dataset.id; selEv = null; open.add(sel); return render(); }
+    if (v){ const ev = D.events.find(q => q.id === +v.dataset.e); evOpen.add(ev.id); selEv = ev.id; sel = ev.story; track("narratives-event-" + D.ticker, `Narratives: opened an event (${D.ticker})`); return render(); }
+    if (l){ sel = +l.dataset.id; selEv = null; open.add(sel); track("narratives-story-" + D.ticker, `Narratives: opened a story (${D.ticker})`); return render(); }
     if (M.near) window.open(M.near.a[9], "_blank", "noopener");
   };
 }
@@ -329,7 +330,9 @@ function render(){
     </div>`;
   }).join("") || `<p class="sub">No story had articles this week.</p>`;
   document.querySelectorAll(".row").forEach(b => b.onclick = () => {
-    const id = +b.dataset.id; sel = id; selEv = null; open.has(id) ? open.delete(id) : open.add(id); render(); });
+    const id = +b.dataset.id; sel = id; selEv = null;
+    if (open.has(id)) open.delete(id); else { open.add(id); track("narratives-story-" + D.ticker, `Narratives: opened a story (${D.ticker})`); }
+    render(); });
 }
 
 (async () => {
@@ -344,7 +347,7 @@ function render(){
   const close = () => { list.hidden = true; btn.setAttribute("aria-expanded", "false"); };
   const openList = () => { list.hidden = false; btn.setAttribute("aria-expanded", "true");
     (items().find(li => li.getAttribute("aria-selected") === "true") || items()[0]).focus(); };
-  const pick = tk => { close(); btn.focus(); if (tk !== D?.ticker){ show(tk); load(tk); } };
+  const pick = tk => { close(); btn.focus(); if (tk !== D?.ticker){ show(tk); load(tk); track("narratives-company-" + tk, `Narratives: picked ${tk}`); } };
   btn.onclick = () => list.hidden ? openList() : close();
   btn.onkeydown = e => { if (e.key === "ArrowDown"){ e.preventDefault(); openList(); } };
   list.onclick = e => { const li = e.target.closest("li"); if (li) pick(li.dataset.tk); };
